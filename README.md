@@ -21,6 +21,8 @@ Say “hey Void” and he does the work.</p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3d9b74?style=flat-square" alt="MIT license"></a>
 </p>
 
+<p align="center"><a href="https://discord.gg/Y87KGhqbK5"><img src="https://img.shields.io/badge/Join_our_Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40" alt="Join our Discord"></a></p>
+
 <br>
 
 <table>
@@ -109,6 +111,47 @@ recognition on your computer, and all the faces and tricks. Nothing else to set 
 </td>
 <td valign="top">
 
+<p align="center"><a href="#linux-one-line-install"><img src="https://img.shields.io/badge/Copy-one_line-333333?style=for-the-badge&logo=linux&logoColor=white" alt="Copy the one-line Linux install"></a></p>
+
+1. Paste the line below into a terminal.
+2. Wait a few minutes while it sets up his voice and hearing.
+3. Run <code>void</code>.
+
+<sub>Ubuntu, Debian, Fedora and Arch.<br>Other ways to install are below.</sub>
+
+</td>
+</tr>
+<tr>
+<th colspan="2"><img src="https://img.shields.io/badge/macOS-000000?style=flat-square&logo=apple&logoColor=white" alt="macOS"></th>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+
+<p align="center"><a href="https://github.com/PLAYER99-void/void/releases/latest"><img src="https://img.shields.io/badge/Get-Void.dmg-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Get Void.dmg"></a></p>
+
+1. Download <b>Void.dmg</b> (Apple Silicon).
+2. Drag <b>Void</b> into Applications.
+3. Open it (steps <a href="#macos">below</a>).
+
+<sub>Mac version contributed by<br>ohshitgorillas.</sub>
+
+</td>
+</tr>
+</table>
+
+### Linux: one-line install
+
+Paste it into a terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/PLAYER99-void/void/main/get.sh | bash
+```
+
+It sets up Void, his voice and hearing, and starts him. Updates itself from his settings.
+
+<details>
+<summary><b>Other ways to install</b> (.deb · .rpm · Arch · source)</summary>
+
 <p align="center">
 <img src="https://img.shields.io/badge/-Ubuntu-E95420?style=flat-square&logo=ubuntu&logoColor=white" alt="Ubuntu">
 <img src="https://img.shields.io/badge/-Debian-A81D33?style=flat-square&logo=debian&logoColor=white" alt="Debian">
@@ -116,18 +159,9 @@ recognition on your computer, and all the faces and tricks. Nothing else to set 
 <img src="https://img.shields.io/badge/-Arch_Linux-1793D1?style=flat-square&logo=archlinux&logoColor=white" alt="Arch Linux">
 </p>
 
-**One line, any distro.** Paste it into a terminal:
+The line above picks the right package for your system. On a distro without one, it installs from source.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/PLAYER99-void/void/main/get.sh | bash
-```
-
-It picks the right package for your system, downloads and installs it with everything it needs, sets up his
-voice and hearing, and starts him. On a distro without a package, it gets the source and installs that instead.
-**Update now** in his settings keeps him current either way.
-
-<details>
-<summary><b>Or download a package yourself</b> (.deb · .rpm · Arch)</summary>
+**Or download a package yourself** (.deb · .rpm · Arch)
 
 <p align="center">
 <a href="https://github.com/PLAYER99-void/void/releases/latest"><img src="https://img.shields.io/badge/Ubuntu_%2F_Debian-.deb-E95420?style=for-the-badge&logo=ubuntu&logoColor=white" alt="Download the .deb for Ubuntu and Debian"></a><br>
@@ -145,10 +179,7 @@ Download the one for your distro from the [latest release](https://github.com/PL
 
 Then `void setup` once (his voice and hearing) and `void`.
 
-</details>
-
-<details>
-<summary><b>Or from source</b> (git clone)</summary>
+**Or from source** (git clone)
 
 ```bash
 git clone https://github.com/PLAYER99-void/void.git
@@ -158,13 +189,17 @@ void
 
 It gets the system packages for you (pacman, apt or dnf) and updates itself with `git pull`.
 
-</details>
-
 <sub>Gentoo or system-wide? See the <a href="docs/GUIDE.md#install-from-source">guide</a>.</sub>
 
-</td>
-</tr>
-</table>
+</details>
+
+### macOS
+
+<img src="https://img.shields.io/badge/macOS-Apple_Silicon-000000?style=flat-square&logo=apple&logoColor=white" alt="macOS on Apple Silicon">
+
+Download **Void.dmg** from the [latest release](https://github.com/PLAYER99-void/void/releases/latest), open it and drag **Void** into Applications. It's for Apple Silicon Macs (M1 or newer). The Mac version was contributed by [ohshitgorillas](https://github.com/ohshitgorillas/void).
+
+<sub>The app isn't notarized by Apple, so the first launch is blocked. Open <b>System Settings → Privacy & Security</b>, scroll down and click <b>Open Anyway</b> next to Void. macOS then asks to let him use the microphone and to record the screen: say yes.</sub>
 
 ## Your first two minutes
 
@@ -232,6 +267,7 @@ Run **`void doctor`** first. It checks your mic, his voice and Claude Code in a 
 | "I can't find Claude Code" | Install [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and run `claude` once to sign in. |
 | Windows: "DLL load failed" | Install the [Visual C++ runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe), then `void restart`. |
 | Something else | Right-click him → Settings → More → **Copy diagnostics**, then **Report a problem** and paste it. Or see [Troubleshooting](docs/GUIDE.md#troubleshooting). |
+| Want to chat or share what you built | Join the [Void Discord](https://discord.gg/Y87KGhqbK5). |
 
 <br>
 
