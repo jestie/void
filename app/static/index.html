@@ -175,6 +175,21 @@ input[type=range]{accent-color:var(--acc)}
 #chip .spin{display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;border:1.6px solid var(--hot);border-right-color:transparent;
   animation:vspin .75s linear infinite;vertical-align:-1px}
 @keyframes vspin{to{transform:rotate(360deg)}}
+/* hacker mode (Jay's Black Hat look): terminal captions, green glow, a glitch now and then */
+#matrix text{font:10px var(--mono);fill:#00ff6a}
+#matrix text.hd{fill:#d8ffe8}
+body.hacker{--glow:#00ff6a}
+body.hacker #lash,body.hacker #mouth{fill:var(--pupL);filter:drop-shadow(0 0 2px #00ff6a99)}
+body.hacker #you{font-family:var(--mono);color:#3fbf7a}
+body.hacker #you:not(:empty)::before{content:"$ ";color:#00ff6a}
+body.hacker #him{font-family:var(--mono);font-size:13.5px;color:#9dffc4;text-shadow:0 0 6px #00ff6a66,0 1px 2px #000,0 0 10px #000}
+body.hacker #him .ln:last-child::after{content:"\2588";color:#00ff6a;margin-left:3px;animation:hkBlink 1s steps(1) infinite}
+body.hacker #chip{font-family:var(--mono)}
+@keyframes hkBlink{50%{opacity:0}}
+body.hk-glitch #guy{animation:hkGlitch .26s steps(3) 1}
+@keyframes hkGlitch{0%{transform:translate(-4px,1px) skewX(6deg);filter:drop-shadow(3px 0 #ff2a6d) drop-shadow(-3px 0 #00e5ff)}
+  40%{transform:translate(5px,-1px) skewX(-8deg);filter:drop-shadow(-4px 0 #ff2a6d) drop-shadow(4px 0 #00e5ff)}
+  80%{transform:translate(-2px,0);filter:drop-shadow(2px 0 #ff2a6d)}100%{transform:none;filter:none}}
 #workW circle{fill:none;stroke:var(--hot);stroke-linecap:round}
 #workTail{stroke-width:2.4;stroke-dasharray:120 484;opacity:.45}
 #workHead{stroke-width:4.4;stroke-dasharray:16 588;stroke-dashoffset:-104}
@@ -498,6 +513,8 @@ body.hover #miniTip{display:none}
       <radialGradient id="ballG" cx="-24" cy="-30" r="112" gradientUnits="userSpaceOnUse"><stop offset="0" class="b0"/><stop offset=".55" class="b1"/><stop offset="1" class="b2"/></radialGradient>
       <radialGradient id="glossG"><stop offset="0" stop-color="#fff" stop-opacity=".17"/><stop offset=".6" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
       <clipPath id="clipL"><path id="cpL"/></clipPath>
+      <clipPath id="ballClip"><circle r="75.5"/></clipPath>
+      <pattern id="scanP" width="6" height="3.2" patternUnits="userSpaceOnUse"><rect width="6" height="1" fill="#00ff6a" opacity=".09"/></pattern>
       <clipPath id="clipR"><path id="cpR"/></clipPath>
       <!-- the notch morph's goo (#gooF) at a helper's size: that one's blur would melt a little Void away (and its svg
            is display:none except mid-morph, where a filter doesn't render) -->
@@ -523,12 +540,14 @@ body.hover #miniTip{display:none}
       <g id="body">
         <g id="accBack"></g>
         <circle r="76" fill="url(#ballG)"/>
+        <g id="matrix" clip-path="url(#ballClip)" opacity="0" pointer-events="none"></g>
         <g id="face">
           <g id="eL"><path class="eye" id="pL"/><g clip-path="url(#clipL)"><path class="slit" id="hlL"/><path class="spk" id="skL"/></g></g>
           <g id="eR"><path class="eye" id="pR"/><g clip-path="url(#clipR)"><path class="slit" id="hlR"/><path class="spk" id="skR"/></g></g>
         </g>
         <path id="blush" opacity="0"/><path id="lash"/><path id="mouth"/>
         <g id="tears"></g>
+        <rect id="scan" x="-76" y="-76" width="152" height="152" fill="url(#scanP)" clip-path="url(#ballClip)" opacity="0" pointer-events="none"/>
         <!-- the glass dome: soft reflection + rim -->
         <ellipse cx="-30" cy="-46" rx="38" ry="15" transform="rotate(-30 -30 -46)" fill="url(#glossG)" pointer-events="none"/>
         <ellipse cx="34" cy="50" rx="18" ry="6" transform="rotate(-40 34 50)" fill="url(#glossG)" opacity=".45" pointer-events="none"/>
@@ -767,7 +786,7 @@ const syncEye=syncLook;
 const SVGNS='http://www.w3.org/2000/svg';
 const sv=(tag,at,par)=>{ const e=document.createElementNS(SVGNS,tag); for(const k in at) e.setAttribute(k,at[k]); if(par) par.appendChild(e); return e; };
 const SKIN_LABELS={none:'none',cat:'cat ears',bunny:'bunny',bear:'bear',antenna:'antenna',devil:'devil',halo:'halo',crown:'crown',
-  sprout:'sprout',party:'party hat',headphones:'headphones',bow:'bow'};
+  sprout:'sprout',party:'party hat',headphones:'headphones',bow:'bow',hood:'hood'};
 let SKIN_PARTS={};
 // simple, flat shapes in his own style: body-coloured (same glossy gradient as the ball) or one colour from his face
 function drawSkin(back,front,L,bodyFill='url(#ballG)'){
@@ -800,6 +819,14 @@ function drawSkin(back,front,L,bodyFill='url(#ballG)'){
     case 'headphones': { const g=sv('g',{},front);
         sv('path',R({d:'M-80 -6A82 82 0 0 1 80 -6',fill:'none',stroke:acc,'stroke-width':6}),g);
         for(const s of [-1,1]) sv('rect',{x:80*s-9,y:-24,width:18,height:40,rx:9,fill:acc},g); break; }
+    case 'hood': { const g=sv('g',{},front), cloth=L.skinColor||'#15191a', trim=L.pupL;
+        // a hoodie hood round her face: the rim sits on the ball's edge, a little peak on top, strings hanging down
+        sv('path',R({d:'M-90 58C-100 -28 -64 -104 0 -108C64 -104 100 -28 90 58L71 52C77 -12 52 -66 0 -68C-52 -66 -77 -12 -71 52Z',
+          fill:cloth,stroke:shade(cloth,.08),'stroke-width':1.5}),g);
+        sv('path',{d:'M-71 52C-77 -12 -52 -66 0 -68C52 -66 77 -12 71 52',fill:'none',stroke:trim,'stroke-width':1.6,opacity:.75},g);
+        for(const s of [-1,1]){ sv('path',R({d:`M${56*s} 40Q${60*s} 64 ${50*s} 88`,fill:'none',stroke:'#d9dcd9','stroke-width':2.4}),g);
+          sv('rect',{x:50*s-2.2,y:86,width:4.4,height:9,rx:1.5,fill:trim},g); }
+        break; }
     case 'bow': { const g=sv('g',{transform:'translate(38 -62) rotate(20)'},front);
         sv('path',{d:'M0 0C-8 -13 -24 -12 -24 0C-24 12 -8 13 0 0Z',fill:acc},g);
         sv('path',{d:'M0 0C8 -13 24 -12 24 0C24 12 8 13 0 0Z',fill:acc},g);
@@ -839,10 +866,13 @@ const FACES={
   doll:  {eye:{rx:27,ry:35,cx:30,cy:0,tilt:.05}, look:['#121a38','#5d9cff','#ffffff'], pk:1.45, lashes:[1.6,1.7,1.8,1.9], lashLen:11, sparks:3, blush:'#ff86b0', mouth:true},
   soft:  {eye:{rx:25,ry:31,cx:29,cy:-4,tilt:.06}, look:['#24142c','#a46ad6','#fdebf1'], pk:1.35, lashes:[1.68,1.79,1.9], lashLen:9, sparks:2, blush:'#ff8fb1', mouth:true},
   almond:{eye:{rx:27,ry:22,cx:30,cy:-6,tilt:.2}, look:['#181822','#d7896b','#f6ece6'], pk:1.25, lashes:[1.8,1.9], lashLen:8, wing:true, sparks:1, blush:'#e88a7a', mouth:true},
+  // the doll's eyes gone neon: dark eye whites (so they get a green outline), code rain inside her, scanlines, glitches
+  hacker:{eye:{rx:27,ry:33,cx:30,cy:0,tilt:.05}, look:['#03110a','#00ff6a','#062414'], pk:1.35, lashes:[1.6,1.7,1.8,1.9], lashLen:11, sparks:2, blush:'#00c853', mouth:true, code:true},
 };
 let FACE=FACES.void;
 function setFace(name){
   FACE=FACES[name]||FACES.void; Object.assign(EYE,FACE.eye);
+  document.body.classList.toggle('hacker',!!FACE.code);
   EYE_HALFW=Math.hypot(EYE.rx*Math.cos(EYE.tilt),EYE.ry*Math.sin(EYE.tilt));
   document.documentElement.style.setProperty('--blush',FACE.blush||'transparent');
   const sp=document.getElementById('shadeP'), sg=document.getElementById('shadeG');
@@ -1241,6 +1271,33 @@ const FIDGETS={
 };
 let FID=null, nextFidAt=performance.now()+6000, lastFid='', earTwAt=0;
 function earKick(){ G.earL.kick(-120); G.earR.kick(120); } const paintEl=document.getElementById('paint');
+/* ---------------- hacker mode: green code falling inside her (only while FACE.code), scanlines, a glitch now and then */
+const MX={cols:[],on:0,chg:0,gl:0,g:null,sc:null}, MX_CH='アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン0123456789ABCDEF<>/{}$#';
+const mxC=()=>MX_CH[Math.random()*MX_CH.length|0];
+function hkGlitch(){ document.body.classList.remove('hk-glitch'); void document.body.offsetWidth; document.body.classList.add('hk-glitch');
+  setTimeout(()=>document.body.classList.remove('hk-glitch'),280); }
+function mxTick(ts,dt){
+  MX.on=approach(MX.on,FACE.code?1:0,dt,3);
+  if(!MX.g){ MX.g=document.getElementById('matrix'); MX.sc=document.getElementById('scan'); }
+  if(MX.on<.01){ if(MX.g.getAttribute('opacity')!=='0'){ MX.g.setAttribute('opacity','0'); MX.sc.setAttribute('opacity','0'); } return; }
+  if(!MX.cols.length) for(let x=-70;x<=70;x+=10){ const col=sv('g',{},MX.g), cs=[], n=16;
+    for(let i=0;i<n;i++){ const tx=sv('text',{x,y:i*11,'text-anchor':'middle','fill-opacity':(.15+.85*i/(n-1)).toFixed(2)},col); if(i===n-1) tx.setAttribute('class','hd'); tx.textContent=mxC(); cs.push(tx); }
+    MX.cols.push({g:col,cs,y:-260+Math.random()*300,v:16+Math.random()*30}); }
+  MX.g.setAttribute('opacity',(MX.on*(lowFx?.3:.45)).toFixed(3)); MX.sc.setAttribute('opacity',MX.on.toFixed(3));
+  for(const c of MX.cols){ c.y+=c.v*dt; if(c.y>80){ c.y=-76-176-Math.random()*80; c.v=16+Math.random()*30; } c.g.setAttribute('transform',`translate(0 ${c.y.toFixed(1)})`); }
+  if(ts>MX.chg){ MX.chg=ts+80; for(let k=0;k<5;k++){ const c=MX.cols[Math.random()*MX.cols.length|0]; c.cs[Math.random()*c.cs.length|0].textContent=mxC(); } }
+  if(FACE.code&&ts>MX.gl){ if(MX.gl) hkGlitch(); MX.gl=ts+6000+Math.random()*10000; }
+}
+function hackerMode(on){
+  if(on===undefined) on=!FACE.code;
+  if(on){ if(!FACE.code) try{ localStorage.setItem('void.prelook',JSON.stringify(curLook())); }catch(e){}
+    const F=FACES.hacker.look; hkGlitch(); setTimeout(hkGlitch,350);
+    return setLook({face:'hacker',body:F[0],pupL:F[1],pupR:F[1],whiteL:F[2],whiteR:F[2],skin:'hood',skinColor:'',random:false}).then(()=>{ tick('access granted'); poke('cool',1600); }); }
+  let L=null; try{ L=JSON.parse(localStorage.getItem('void.prelook')||'null'); }catch(e){}
+  if(!L||L.face==='hacker'){ const F=FACES.doll.look; L={face:'doll',body:F[0],pupL:F[1],pupR:F[1],whiteL:F[2],whiteR:F[2],skin:'none',skinColor:''}; }
+  hkGlitch(); return setLook(L).then(()=>{ tick('logged out'); poke('wink',900); });
+}
+
 function frame(ts){ faceRaf=0;
   const rawDt=(ts-(lastTs||ts))/1000, dt=clamp(rawDt,0,.05); lastTs=ts; const t=ts/1000;
   if(!lowFx && rawDt>0 && rawDt<.25 && document.visibilityState==='visible'){ perfAcc+=rawDt; perfN++;
@@ -1456,6 +1513,7 @@ function frame(ts){ faceRaf=0;
   const zp=Math.min(1,((t/5.2)%1)/.45);                  // (every 5.2 s they drift up for 2.3 s, then rest unseen: one cycle for
   E.zz.setAttribute('opacity',m==='sleepy'?Math.sin(Math.PI*zp).toFixed(3):'0');   //  rise and fade, so the snap back is never seen)
   E.zz.setAttribute('transform',`translate(0,${(-zp*14).toFixed(2)})`);
+  if(MX.on>.005||FACE.code) mxTick(ts,dt);
   if(MINIS.size) miniFrame(ts,dt,dxp);          // his helpers (nothing at all to do while there are none)
   for(let i=parts.length-1;i>=0;i--) if(!parts[i](ts,dt)) parts.splice(i,1);
   capTick(ts);
@@ -2210,7 +2268,9 @@ const WHOLE_RE=/\b(whole|entire|full) screen\b|\ball (my )?(screens|monitors)\b/
 const TOUR_RE=/\b(?:show|do)\b.*\b(?:moods|faces|expressions|emotions|feelings)\b/i;
 const SPIN_RE=/^(?:(?:hey\s+)?(?:void|jay)[,\s]+)?(?:(?:can|could|will|would) you\s+)?(?:please\s+)?(?:do\s+(?:a\s+)?|give (?:me|us) a\s+)?(?:little\s+)?(?:spin|twirl)(?:\s+(?:round|around))*(?:\s+(?:and\s+)?(?:round|around))*(?:\s+for (?:me|us))?(?:\s+please)?[\s.!?]*$/i;
 const TRICKS_RE=/\b(?:show|do)\b.*\btricks?\b/i;
-const FACE_RE=/\b(?:switch|change|go|use)\b.*\b(doll|soft|almond|void)\b.*\bface\b/i;
+const FACE_RE=/\b(?:switch|change|go|use)\b.*\b(doll|soft|almond|void|hacker)\b.*\bface\b/i;
+const HACK_OFF=/^(?:(?:hey\s+)?(?:void|jay)[,\s]+)?(?:(?:turn|switch)\s+off|exit|leave|stop|disable|end|quit)\s+hacker\s+mode|^(?:(?:hey\s+)?(?:void|jay)[,\s]+)?hacker\s+mode\s+off\b/i;
+const HACK_ON=/^(?:(?:hey\s+)?(?:void|jay)[,\s]+)?(?:(?:turn|switch)\s+on\s+|enter\s+|enable\s+|activate\s+|go\s+(?:into\s+)?)?hacker\s+mode(?:\s+on)?[\s.!?]*$/i;
 // a little show for the camera: her best bits, then a hello (record it with Snipping Tool / any screen recorder)
 function trickShow(){ const at=(ms,f)=>setTimeout(()=>{ wake(); f(); },ms);
   at(0,()=>say('Hi! Want to see some tricks?'));
@@ -2311,6 +2371,8 @@ async function send(text,opts={}){
   if(TRICKS_RE.test(text)){ capShow(); setYou(text); trickShow(); return; }
   if(window.emoCommand&&emoCommand(text)){ capShow(); setYou(text); return; }
   if(SPIN_RE.test(text)){ capShow(); setYou(text); spin(); return; }
+  if(HACK_OFF.test(text)){ capShow(); setYou(text); hackerMode(false); return; }
+  if(HACK_ON.test(text)){ capShow(); setYou(text); hackerMode(true); return; }
   { const fm=text.match(FACE_RE); if(fm){ const n=fm[1].toLowerCase(), F=FACES[n].look; capShow(); setYou(text);
       setLook({face:n,body:F[0],pupL:F[1],pupR:F[1],whiteL:F[2],whiteR:F[2]}); poke('excited',900); return; } }
   if(LIVE_ON.test(text)){ setLive(true); capShow(); setYou(text); say("Okay, I'm watching. Say “stop watching” when you're done."); poke('looking',1400); sfx('ok'); return; }
@@ -3036,11 +3098,12 @@ async function slash(cmd){
     if(!v) return tick(`/${c} <colour name|#rrggbb|random>`,true);
     const k=c==='body'?{body:v}:c.startsWith('white')?{whiteL:v,whiteR:v}:{pupL:v,pupR:v};
     return setLook({...k,random:false}).then(popPupils); }
+  if(c==='hacker'){ const a=(arg||'').toLowerCase(); return hackerMode(a==='on'?true:a==='off'?false:undefined); }
   if(c==='skin'){ const k=(arg||'').toLowerCase().replace(/ ears?$/,'').replace(' hat','');
     if(!SKIN_LABELS[k]) return tick('/skin <'+Object.keys(SKIN_LABELS).join('|')+'>',true); return setLook({skin:k}); }
   if(c==='pupils'){ if(!PUP_STYLES.includes(arg)) return tick('/pupils <slit|circle|dot>',true); await setSetting({pupil_style:arg}); popPupils(); return; }
   if(c==='status'){ await refresh(); tick(`${info.cwd_display} · ${info.trust} · ${info.model} · voice ${info.tts||'none'}`); return; }
-  tick('/new · /tidy · /context · /cd · /history · /memory · /remember · /look · /clip · /hover · /model · /voice · /eyes · /mute · /stop');
+  tick('/hacker · /new · /tidy · /context · /cd · /history · /memory · /remember · /look · /clip · /hover · /model · /voice · /eyes · /mute · /stop');
 }
 
 /* ================= wiring ================= */

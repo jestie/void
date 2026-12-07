@@ -259,8 +259,9 @@ CFG = load_config()
 
 # faces he/she can have: name → (body, pupil, eye white). Jay's default is the doll.
 FACE_LOOKS = {"doll": ("#121a38", "#5d9cff", "#ffffff"), "void": ("#0b0b0b", "#3d9b74", "#f3dccf"),
-              "soft": ("#24142c", "#a46ad6", "#fdebf1"), "almond": ("#181822", "#d7896b", "#f6ece6")}
-SKINS = ["none", "cat", "bunny", "bear", "antenna", "devil", "halo", "crown", "sprout", "party", "headphones", "bow"]
+              "soft": ("#24142c", "#a46ad6", "#fdebf1"), "almond": ("#181822", "#d7896b", "#f6ece6"),
+              "hacker": ("#03110a", "#00ff6a", "#062414")}
+SKINS = ["none", "cat", "bunny", "bear", "antenna", "devil", "halo", "crown", "sprout", "party", "headphones", "bow", "hood"]
 HEX = re.compile(r"#[0-9a-f]{6}")
 
 
