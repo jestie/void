@@ -2269,8 +2269,9 @@ const TOUR_RE=/\b(?:show|do)\b.*\b(?:moods|faces|expressions|emotions|feelings)\
 const SPIN_RE=/^(?:(?:hey\s+)?(?:void|jay)[,\s]+)?(?:(?:can|could|will|would) you\s+)?(?:please\s+)?(?:do\s+(?:a\s+)?|give (?:me|us) a\s+)?(?:little\s+)?(?:spin|twirl)(?:\s+(?:round|around))*(?:\s+(?:and\s+)?(?:round|around))*(?:\s+for (?:me|us))?(?:\s+please)?[\s.!?]*$/i;
 const TRICKS_RE=/\b(?:show|do)\b.*\btricks?\b/i;
 const FACE_RE=/\b(?:switch|change|go|use)\b.*\b(doll|soft|almond|void|hacker)\b.*\bface\b/i;
-const HACK_OFF=/^(?:(?:hey\s+)?(?:void|jay)[,\s]+)?(?:(?:turn|switch)\s+off|exit|leave|stop|disable|end|quit)\s+hacker\s+mode|^(?:(?:hey\s+)?(?:void|jay)[,\s]+)?hacker\s+mode\s+off\b/i;
-const HACK_ON=/^(?:(?:hey\s+)?(?:void|jay)[,\s]+)?(?:(?:turn|switch)\s+on\s+|enter\s+|enable\s+|activate\s+|go\s+(?:into\s+)?)?hacker\s+mode(?:\s+on)?[\s.!?]*$/i;
+// any short line that says "hacker mode" (speech-to-text writes "Hey Jay. Hacker mode." / "hey J, hacker mode on" etc.)
+const HACK_OFF={test:t=>t.split(/\s+/).length<=8&&/\bhack(?:er|ing)\s+mode\b/i.test(t)&&/\b(?:off|exit|leave|stop|disable|end|quit|normal)\b/i.test(t)};
+const HACK_ON={test:t=>t.split(/\s+/).length<=8&&/\bhack(?:er|ing)\s+mode\b/i.test(t)&&!/\?|\b(?:what|how|why|is|does|can)\b/i.test(t)};
 // a little show for the camera: her best bits, then a hello (record it with Snipping Tool / any screen recorder)
 function trickShow(){ const at=(ms,f)=>setTimeout(()=>{ wake(); f(); },ms);
   at(0,()=>say('Hi! Want to see some tricks?'));
