@@ -15,6 +15,26 @@ import threading
 PS = shutil.which("powershell.exe") or "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
 
 
+_FFPLAY = None
+
+
+def ffplay():
+    """Windows' own ffplay.exe, if there is one ("" if not). Looked up once: searching the Windows PATH from here is slow."""
+    global _FFPLAY
+    if _FFPLAY is None:
+        _FFPLAY = shutil.which("ffplay.exe") or next(
+            (p for p in ("/mnt/c/ffmpeg/bin/ffplay.exe", "/mnt/c/Program Files/ffmpeg/bin/ffplay.exe") if os.path.exists(p)), "")
+    return _FFPLAY
+
+
+def player_cmd(rate):
+    """His voice straight into Windows (raw 16-bit mono on stdin), or None. WSLg's own sound bridge can lock up: once
+    Windows stops taking its audio, the whole PulseAudio server hangs, his ears with it."""
+    exe = ffplay()
+    return [exe, "-hide_banner", "-loglevel", "error", "-nodisp", "-autoexit", "-probesize", "32", "-analyzeduration", "0",
+            "-fflags", "nobuffer", "-flags", "low_delay", "-f", "s16le", "-ar", str(rate), "-ch_layout", "mono", "-i", "-"] if exe else None
+
+
 def is_wsl():
     try:
         return "microsoft" in os.uname().release.lower() and os.path.exists(PS)

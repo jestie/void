@@ -190,6 +190,10 @@ body.hk-glitch #guy{animation:hkGlitch .26s steps(3) 1}
 @keyframes hkGlitch{0%{transform:translate(-4px,1px) skewX(6deg);filter:drop-shadow(3px 0 #ff2a6d) drop-shadow(-3px 0 #00e5ff)}
   40%{transform:translate(5px,-1px) skewX(-8deg);filter:drop-shadow(-4px 0 #ff2a6d) drop-shadow(4px 0 #00e5ff)}
   80%{transform:translate(-2px,0);filter:drop-shadow(2px 0 #ff2a6d)}100%{transform:none;filter:none}}
+/* christmas mode: she's a snow globe in a santa hat, with fairy lights going round her */
+.flake{fill:#fff;stroke:#7fa8d8;stroke-opacity:.4;stroke-width:.5}
+body.xmas #him{color:#fff6e6;text-shadow:0 0 7px #ffc24d77,0 1px 2px #000,0 0 10px #000}
+body.bar #snowB,body.bar #snowF,body.goohide #snowB,body.goohide #snowF,body.calm #snowB,body.calm #snowF,body.hover #snowB,body.hover #snowF{display:none}
 #workW circle{fill:none;stroke:var(--hot);stroke-linecap:round}
 #workTail{stroke-width:2.4;stroke-dasharray:120 484;opacity:.45}
 #workHead{stroke-width:4.4;stroke-dasharray:16 588;stroke-dashoffset:-104}
@@ -530,6 +534,7 @@ body.hover #miniTip{display:none}
       <g id="fxBack"></g>
       <ellipse id="shadow" cx="0" cy="108" rx="62" ry="9" fill="url(#shG)"/>
       <g id="miniSh"></g>
+      <g id="snowB" opacity="0" pointer-events="none"></g>
       <g id="orbBack" class="orb" filter="url(#glow)"></g>
       <path id="vring" opacity="0" filter="url(#glow)"/>
       <g id="workW" opacity="0" filter="url(#glow)"><circle id="workTail" r="96"/><circle id="workHead" r="96"/></g>
@@ -541,6 +546,7 @@ body.hover #miniTip{display:none}
         <g id="accBack"></g>
         <circle r="76" fill="url(#ballG)"/>
         <g id="matrix" clip-path="url(#ballClip)" opacity="0" pointer-events="none"></g>
+        <g id="globe" clip-path="url(#ballClip)" opacity="0" pointer-events="none"></g>
         <g id="face">
           <g id="eL"><path class="eye" id="pL"/><g clip-path="url(#clipL)"><path class="slit" id="hlL"/><path class="spk" id="skL"/></g></g>
           <g id="eR"><path class="eye" id="pR"/><g clip-path="url(#clipR)"><path class="slit" id="hlR"/><path class="spk" id="skR"/></g></g>
@@ -560,6 +566,7 @@ body.hover #miniTip{display:none}
         <path id="sweat" opacity="0" fill="#cfe8ff" d="M0-8C4-2 6 2 6 5A6 6 0 0 1-6 5C-6 2-4-2 0-8Z"/>
       </g>
       <g id="orbFront" class="orb" filter="url(#glow)"></g>
+      <g id="snowF" opacity="0" pointer-events="none"></g>
       <g id="miniFront"></g>
       <g id="fx"></g>
     </g>
@@ -622,7 +629,8 @@ body.hover #miniTip{display:none}
       <div class="row"><div class="t">Push-to-talk hotkey</div><div class="h" id="pttHelp">Hold it anywhere, even in another app, to talk. Let go to send.</div>
         <div class="bar" id="pttBar"><button class="btn" id="pttSet"></button><button class="btn" id="pttOff">Turn off</button></div></div>
       <div class="row"><div class="t">Microphone</div><select id="micSel"></select></div>
-      <div class="row"><div class="t">Speech recognition</div><div class="h">Better understands you more often but takes a moment longer.</div><div class="seg" id="sttChips"></div></div>
+      <div class="row"><div class="t">Speech recognition</div><div class="h">Better understands you more often but takes a moment longer.</div><div class="seg" id="sttChips"></div>
+        <label class="tg" id="gpuRow" hidden><input type="checkbox" id="gpuSw"><span class="sw"></span><span class="l">Use the graphics card (advanced)<small>Hears you faster and better on an NVIDIA card. Downloads about 1 GB the first time. Or say “use the GPU”.</small></span></label></div>
     </div>
     <!-- ================= BRAIN ================= -->
     <div class="tab" data-tab="brain">
@@ -786,7 +794,7 @@ const syncEye=syncLook;
 const SVGNS='http://www.w3.org/2000/svg';
 const sv=(tag,at,par)=>{ const e=document.createElementNS(SVGNS,tag); for(const k in at) e.setAttribute(k,at[k]); if(par) par.appendChild(e); return e; };
 const SKIN_LABELS={none:'none',cat:'cat ears',bunny:'bunny',bear:'bear',antenna:'antenna',devil:'devil',halo:'halo',crown:'crown',
-  sprout:'sprout',party:'party hat',headphones:'headphones',bow:'bow',hood:'hood'};
+  sprout:'sprout',party:'party hat',headphones:'headphones',bow:'bow',hood:'hood',santa:'santa hat'};
 let SKIN_PARTS={};
 // simple, flat shapes in his own style: body-coloured (same glossy gradient as the ball) or one colour from his face
 function drawSkin(back,front,L,bodyFill='url(#ballG)'){
@@ -826,6 +834,29 @@ function drawSkin(back,front,L,bodyFill='url(#ballG)'){
         sv('path',{d:'M-71 52C-77 -12 -52 -66 0 -68C52 -66 77 -12 71 52',fill:'none',stroke:trim,'stroke-width':1.6,opacity:.75},g);
         for(const s of [-1,1]){ sv('path',R({d:`M${56*s} 40Q${60*s} 64 ${50*s} 88`,fill:'none',stroke:'#d9dcd9','stroke-width':2.4}),g);
           sv('rect',{x:50*s-2.2,y:86,width:4.4,height:9,rx:1.5,fill:trim},g); }
+        break; }
+    case 'santa': { const red=L.skinColor||'#d3222f', dark=shade(red,-.09), fur='#fffaf2', furLo='#dfe6f2';
+        // the scarf: round the bottom of the ball, one striped end hanging down
+        const sc=sv('g',{},front), wrap='M-63 46Q0 86 63 46';
+        sv('path',R({d:'M-35 60L-45 98L-26 102L-19 64Z',fill:dark,stroke:dark,'stroke-width':3}),sc);
+        sv('path',{d:'M-40 80L-22 84M-43 91L-25 95',stroke:fur,'stroke-width':3.5},sc);
+        for(let i=0;i<5;i++) sv('path',R({d:`M${-44+i*4.4} ${99+i}l-1.4 7`,stroke:fur,'stroke-width':2}),sc);
+        sv('path',R({d:wrap,fill:'none',stroke:red,'stroke-width':14}),sc);
+        sv('path',{d:wrap,fill:'none',stroke:fur,'stroke-width':14,'stroke-dasharray':'4 15','stroke-dashoffset':-8},sc);
+        sv('rect',{x:-39,y:53,width:21,height:17,rx:7,fill:red,stroke:dark,'stroke-width':1.5,transform:'rotate(14 -28 61)'},sc);
+        // the hat: a cone, its end folded over (that part swings), and a fluffy brim with a sprig of holly
+        const g=sv('g',{transform:'rotate(-4 0 -60)'},front);
+        sv('path',R({d:'M-55 -57C-49 -98 -26 -131 10 -133C34 -133 50 -98 56 -57Q0 -84 -55 -57Z',fill:red,stroke:red,'stroke-width':3}),g);
+        sv('path',R({d:'M-34 -76C-28 -98 -16 -112 -2 -119',fill:'none',stroke:'#fff','stroke-width':5,opacity:.16}),g);
+        const f=sv('g',{},g);
+        sv('path',R({d:'M2 -132C38 -140 72 -124 85 -88L72 -82C61 -101 46 -107 27 -104Z',fill:dark,stroke:dark,'stroke-width':3}),f);
+        sv('circle',{cx:80,cy:-79,r:12,fill:furLo},f); sv('circle',{cx:78.5,cy:-81,r:10.5,fill:fur},f);
+        parts.wob=f; parts.pivots.wob=[16,-120];
+        for(const [r,dy,c] of [[9.5,1.6,furLo],[9,0,fur]]) for(let i=0;i<=12;i++){ const q=i/6-1;
+          sv('circle',{cx:f1(q*58),cy:f1(-65+14*q*q+dy+(i%2?1.2:-1.2)),r,fill:c},g); }
+        const h=sv('g',{transform:'translate(-36 -61) rotate(-16)'},g);
+        for(const s of [-1,1]) sv('path',R({d:`M0 0Q${4*s} -4 ${6*s} -8Q${9*s} -5 ${13*s} -8Q${14*s} -4 ${19*s} -3Q${14*s} 0 ${13*s} 4Q${8*s} 2 ${5*s} 5Q${3*s} 1 0 0Z`,fill:'#1f8a4c',stroke:'#12623a','stroke-width':1}),h);
+        for(const [x,y] of [[-3,1],[3,1],[0,-4]]) sv('circle',{cx:x,cy:y,r:3.3,fill:'#e02536',stroke:'#8f1420','stroke-width':.7},h);
         break; }
     case 'bow': { const g=sv('g',{transform:'translate(38 -62) rotate(20)'},front);
         sv('path',{d:'M0 0C-8 -13 -24 -12 -24 0C-24 12 -8 13 0 0Z',fill:acc},g);
@@ -868,11 +899,13 @@ const FACES={
   almond:{eye:{rx:27,ry:22,cx:30,cy:-6,tilt:.2}, look:['#181822','#d7896b','#f6ece6'], pk:1.25, lashes:[1.8,1.9], lashLen:8, wing:true, sparks:1, blush:'#e88a7a', mouth:true},
   // the doll's eyes gone neon: dark eye whites (so they get a green outline), code rain inside her, scanlines, glitches
   hacker:{eye:{rx:27,ry:33,cx:30,cy:0,tilt:.05}, look:['#03110a','#00ff6a','#062414'], pk:1.35, lashes:[1.6,1.7,1.8,1.9], lashLen:11, sparks:2, blush:'#00c853', mouth:true, code:true},
+  // the doll on Christmas day: a night sky with snow in it, rosy cheeks (goes with the santa skin)
+  xmas:  {eye:{rx:27,ry:33,cx:30,cy:-3,tilt:.05}, look:['#13244a','#5aa9ff','#ffffff'], pk:1.45, lashes:[1.6,1.7,1.8,1.9], lashLen:10, sparks:3, blush:'#ff6f7d', mouth:true, snow:true},
 };
 let FACE=FACES.void;
 function setFace(name){
   FACE=FACES[name]||FACES.void; Object.assign(EYE,FACE.eye);
-  document.body.classList.toggle('hacker',!!FACE.code);
+  document.body.classList.toggle('hacker',!!FACE.code); document.body.classList.toggle('xmas',!!FACE.snow);
   EYE_HALFW=Math.hypot(EYE.rx*Math.cos(EYE.tilt),EYE.ry*Math.sin(EYE.tilt));
   document.documentElement.style.setProperty('--blush',FACE.blush||'transparent');
   const sp=document.getElementById('shadeP'), sg=document.getElementById('shadeG');
@@ -1288,14 +1321,47 @@ function mxTick(ts,dt){
   if(ts>MX.chg){ MX.chg=ts+80; for(let k=0;k<5;k++){ const c=MX.cols[Math.random()*MX.cols.length|0]; c.cs[Math.random()*c.cs.length|0].textContent=mxC(); } }
   if(FACE.code&&ts>MX.gl){ if(MX.gl) hkGlitch(); MX.gl=ts+6000+Math.random()*10000; }
 }
+// hacker mode keeps the look she had before. Put on over the christmas look, it keeps the look from before that instead
+// (else taking them off could go back and forth between the two); christmas mode simply keeps whatever she had on
+function keepPrelook(){ let L=curLook();
+  try{ if(L.face==='xmas'){ L=JSON.parse(localStorage.getItem('void.prexmas')||'null'); if(!L||L.face==='hacker') return; }
+    localStorage.setItem('void.prelook',JSON.stringify(L)); }catch(e){} }
 function hackerMode(on){
   if(on===undefined) on=!FACE.code;
-  if(on){ if(!FACE.code) try{ localStorage.setItem('void.prelook',JSON.stringify(curLook())); }catch(e){}
+  if(on){ if(!FACE.code) keepPrelook();
     const F=FACES.hacker.look; hkGlitch(); setTimeout(hkGlitch,350);
     return setLook({face:'hacker',body:F[0],pupL:F[1],pupR:F[1],whiteL:F[2],whiteR:F[2],skin:'hood',skinColor:'',random:false}).then(()=>{ tick('access granted'); poke('cool',1600); }); }
   let L=null; try{ L=JSON.parse(localStorage.getItem('void.prelook')||'null'); }catch(e){}
   if(!L||L.face==='hacker'){ const F=FACES.doll.look; L={face:'doll',body:F[0],pupL:F[1],pupR:F[1],whiteL:F[2],whiteR:F[2],skin:'none',skinColor:''}; }
   hkGlitch(); return setLook(L).then(()=>{ tick('logged out'); poke('wink',900); });
+}
+
+/* ---------------- christmas mode: snow inside her (a snow globe, with a drift at the bottom), snow round her, fairy lights */
+const SN={on:0,fl:[],g:null,lit:false}, LIGHTS=['#ff4d5a','#ffd166','#4ade80','#7cc4ff'];
+function snowTick(t,dt){
+  SN.on=approach(SN.on,FACE.snow?1:0,dt,3);
+  if(!SN.g){ SN.g=['globe','snowB','snowF'].map(k=>document.getElementById(k));
+    const add=(k,n,w,top,bot,r0,r1)=>{ for(let i=0;i<n;i++){ const r=r0+Math.random()*(r1-r0);
+      SN.fl.push({k,el:sv('circle',{r:r.toFixed(1),class:'flake'},SN.g[k]),x:(Math.random()*2-1)*w,y:top+Math.random()*(bot-top),w,top,bot,v:9+r*7+Math.random()*7,a:3+Math.random()*6,p:Math.random()*6.3,i}); } };
+    add(0,26,74,-78,66,.8,2.1); add(1,20,142,-146,128,1.2,2.6); add(2,12,142,-146,128,1.5,3);
+    sv('path',{d:'M-80 60Q-46 44 -14 54T46 50T80 56V80H-80Z',fill:'#e9f2ff',opacity:.92},SN.g[0]); }
+  const lit=!!FACE.snow; if(lit!==SN.lit){ SN.lit=lit; ORBS.forEach((o,i)=>o.el.style.stroke=lit?LIGHTS[i%LIGHTS.length]:''); }
+  const off=SN.on<.01; SN.g.forEach(g=>g.setAttribute('opacity',off?'0':SN.on.toFixed(3))); if(off){ SN.on=0; return; }
+  for(const f of SN.fl){ if(lowFx&&f.i%2){ f.el.setAttribute('opacity','0'); continue; }
+    f.y+=f.v*dt; if(f.y>f.bot){ f.y=f.top; f.x=(Math.random()*2-1)*f.w; }
+    const q=(f.y-f.top)/(f.bot-f.top);                       // fades in at the top and out at the bottom: no hard edge
+    f.el.setAttribute('cx',f1(f.x+Math.sin(t*.9+f.p)*f.a)); f.el.setAttribute('cy',f1(f.y));
+    f.el.setAttribute('opacity',(Math.min(1,q*6,(1-q)*6)*(f.k?.95:.75)).toFixed(2)); }
+}
+function xmasMode(on){
+  if(on===undefined) on=!FACE.snow;
+  if(on){ if(!FACE.snow) try{ localStorage.setItem('void.prexmas',JSON.stringify(curLook())); }catch(e){}
+    const F=FACES.xmas.look;
+    return setLook({face:'xmas',body:F[0],pupL:F[1],pupR:F[1],whiteL:F[2],whiteR:F[2],skin:'santa',skinColor:'',random:false}).then(()=>{ poke('excited',1600); say('Merry Christmas!'); }); }
+  if(!FACE.snow) return tick('no christmas look on');
+  let L=null; try{ L=JSON.parse(localStorage.getItem('void.prexmas')||'null'); }catch(e){}
+  if(!L||L.face==='xmas'){ const F=FACES.doll.look; L={face:'doll',body:F[0],pupL:F[1],pupR:F[1],whiteL:F[2],whiteR:F[2],skin:'none',skinColor:''}; }
+  return setLook(L).then(()=>{ tick('see you next christmas'); poke('wink',900); });
 }
 
 function frame(ts){ faceRaf=0;
@@ -1514,6 +1580,7 @@ function frame(ts){ faceRaf=0;
   E.zz.setAttribute('opacity',m==='sleepy'?Math.sin(Math.PI*zp).toFixed(3):'0');   //  rise and fade, so the snap back is never seen)
   E.zz.setAttribute('transform',`translate(0,${(-zp*14).toFixed(2)})`);
   if(MX.on>.005||FACE.code) mxTick(ts,dt);
+  if(SN.on>0||FACE.snow) snowTick(t,dt);
   if(MINIS.size) miniFrame(ts,dt,dxp);          // his helpers (nothing at all to do while there are none)
   for(let i=parts.length-1;i>=0;i--) if(!parts[i](ts,dt)) parts.splice(i,1);
   capTick(ts);
@@ -2131,6 +2198,7 @@ function onEvent(ev){
   }
   else if(ev.t==='barge'){ if(!playing) return; shush(); sfx('pop'); poke('surprised',600);
     if(ev.listen){ if(ev.text&&ev.text.split(/\s+/).length>=2) send(ev.text); else startRec('auto'); } else tick('okay, okay — shh'); }
+  else if(ev.t==='gpu'){ wake(); say(ev.text); poke(ev.ok?'excited':'sad',1800); refresh(); }
   else if(ev.t==='remind'){ if(hiddenNow) native('show'); if(info.hover) comeBack(); sfx('remind'); poke('excited',1800); say(ev.text); tick('⏰ '+ev.text); }
   else if(ev.t==='spk'){ const it=spkMap.get(ev.id); if(!it) return; spkMap.delete(ev.id); spkGuard=performance.now()+ev.at+ev.dur*1000;
     const t0=performance.now()+ev.at;
@@ -2182,6 +2250,12 @@ const MARK=/(```[\s\S]*?```|`[^`\n]*`)|\{([a-z]{2}(?:-[a-z]{2})?):([^{}\n]+)(?:\
 const unmark=s=>String(s||'').replace(MARK,(m,code,lang,w)=>code||w);
 const unface=s=>String(s||'').replace(FACE_TAG,'');       // (what's spoken: the {fr:…} marks stay)
 const untag=s=>unmark(unface(s));                         // what's shown
+// some people's Claude ends every reply with a "> 🔊 short version" line, for a voice hook that reads only that line. He
+// already says the whole reply, so with it he'd repeat himself (and read the emoji out): it's dropped, or, when it's all
+// there is, said without the marker. Give it all that has arrived so far, not just the
+// newest piece: what comes before the line never moves.
+const ECHO_LINE=/(^|\n)[ \t]*>?[ \t]*🔊[^\n]*/gu;
+const noEcho=s=>{ const i=s.search(ECHO_LINE); return i<0?s:s.slice(0,i).trim()?s.replace(ECHO_LINE,''):s.replace(/^[ \t]*>?[ \t]*🔊[ \t]*/gmu,''); };
 const whole=m=>!m||!OPEN_MARK.test(m[0])?m:m[0].slice(0,m[0].search(OPEN_MARK)).match(/^[\s\S]*[.!?:](?=\s)/);   // never cut a {fr:…} in two
 const sentences=raw=>(raw.match(/[^.!?]+(?:[.!?]+|$)\s*/g)||[raw]).reduce((a,s)=>{ if(a.length&&OPEN_MARK.test(a[a.length-1])) a[a.length-1]+=s; else a.push(s); return a; },[]);
 function karaParse(text){ const ws=[], faces=[]; let pend=null, tagged=false;
@@ -2224,7 +2298,8 @@ function workChip(){ if(chipT) return;
   const s=Math.floor((performance.now()-workT0)/1000), txt=`${workWhat||'thinking'} · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
   if(chip.dataset.w!==txt){ chip.dataset.w=txt; chip.innerHTML='<i class="spin"></i>'; chip.appendChild(document.createTextNode(txt)); }
   if(chip.className!=='on work') chip.className='on work'; }
-function say(t){ capShow(); setYou(''); if(voiced()){ himSet(''); enqueue(t,{cap:true,fresh:true}); } else { himSet(t); enqueue(t); } capQuiet(); }
+function say(t){ capShow(); setYou(''); const n='[neutral] '+t;   // (his own announcements: not in the mood of whatever he said last)
+  if(voiced()){ himSet(''); enqueue(n,{cap:t,fresh:true}); } else { himSet(t); enqueue(n); } capQuiet(); }
 function fail(t){ capShow(); himSet(t,true); errorUntil=performance.now()+2200; capQuiet(); }
 const base=p=>String(p||'').split('/').filter(Boolean).pop()||p;
 function toolLabel(name,detail){
@@ -2272,6 +2347,19 @@ const FACE_RE=/\b(?:switch|change|go|use)\b.*\b(doll|soft|almond|void|hacker)\b.
 // any short line that says "hacker mode" (speech-to-text writes "Hey Jay. Hacker mode." / "hey J, hacker mode on" etc.)
 const HACK_OFF={test:t=>t.split(/\s+/).length<=8&&/\bhack(?:er|ing)\s+mode\b/i.test(t)&&/\b(?:off|exit|leave|stop|disable|end|quit|normal)\b/i.test(t)};
 const HACK_ON={test:t=>t.split(/\s+/).length<=8&&/\bhack(?:er|ing)\s+mode\b/i.test(t)&&!/\?|\b(?:what|how|why|is|does|can)\b/i.test(t)};
+// "christmas mode", "put on your christmas hat", "switch to the christmas face", "take off the santa hat"
+const XMAS_WORD=/\b(?:christmas|xmas|x-mas|santa|festive)\s+mode\b|\b(?:put on|wear|switch to|change to|take off)\b.*\b(?:christmas|xmas|santa)\s+(?:face|look|hat|outfit)[\s.!]*$/i;
+// "use the GPU", "Hey Jay, switch to the graphics card please", "stop using the GPU", "use the CPU", "are you using the GPU?"
+// (nothing may follow it: "use the GPU to render my video" is a job for Claude)
+const GPU_WORD='(?:g\\.?\\s?p\\.?\\s?u\\.?|graphics?\\s+card)', CPU_WORD='(?:c\\.?\\s?p\\.?\\s?u\\.?|processor)', GPU_END='(?:[\\s,]+(?:please|now|again|instead|jay|void))*[\\s.!?]*$';
+const gpuRe=s=>new RegExp('(?:'+s+')'+GPU_END,'i');
+const GPU_ASK=gpuRe('\\b(?:are|is)\\b.*\\b(?:using|on)\\s+(?:the\\s+|your\\s+)?(?:'+GPU_WORD+'|'+CPU_WORD+')'),
+  GPU_OFF=gpuRe('\\b(?:stop\\s+using|don.?t\\s+use|turn\\s+off|switch\\s+off|disable)\\s+(?:the\\s+|your\\s+)?'+GPU_WORD+'|\\b(?:use|switch\\s+to|go\\s+(?:back\\s+)?(?:to|on)|back\\s+to|move\\s+to)\\s+(?:the\\s+|your\\s+)?'+CPU_WORD),
+  GPU_ON=gpuRe('\\b(?:use|start\\s+using|turn\\s+on|enable|switch\\s+to|go\\s+(?:to|on)|move\\s+to)\\s+(?:the\\s+|your\\s+)?'+GPU_WORD);
+function gpuWant(t){ if(t.split(/\s+/).length>10) return; if(GPU_ASK.test(t)) return 'ask'; if(GPU_OFF.test(t)) return 'off'; if(GPU_ON.test(t)) return 'on'; }
+async function gpuAsk(on){ try{ const j=await (await post('/api/gpu',on===undefined?{}:{on})).json(); if(j.state){ info=j.state; showInfo(); } say(j.say); }catch(e){ tick('graphics card: '+e.message,true); } }
+const XMAS_OFF={test:t=>t.split(/\s+/).length<=8&&XMAS_WORD.test(t)&&/\b(?:off|exit|leave|stop|disable|end|quit|normal)\b/i.test(t)};
+const XMAS_ON={test:t=>t.split(/\s+/).length<=8&&XMAS_WORD.test(t)&&!/\?|\b(?:what|how|why|is|does|can)\b/i.test(t)};
 // a little show for the camera: her best bits, then a hello (record it with Snipping Tool / any screen recorder)
 function trickShow(){ const at=(ms,f)=>setTimeout(()=>{ wake(); f(); },ms);
   at(0,()=>say('Hi! Want to see some tricks?'));
@@ -2374,6 +2462,9 @@ async function send(text,opts={}){
   if(SPIN_RE.test(text)){ capShow(); setYou(text); spin(); return; }
   if(HACK_OFF.test(text)){ capShow(); setYou(text); hackerMode(false); return; }
   if(HACK_ON.test(text)){ capShow(); setYou(text); hackerMode(true); return; }
+  { const g=gpuWant(text); if(g){ capShow(); setYou(text); return gpuAsk(g==='ask'?undefined:g==='on'); } }
+  if(XMAS_OFF.test(text)){ capShow(); setYou(text); xmasMode(false); return; }
+  if(XMAS_ON.test(text)){ capShow(); setYou(text); xmasMode(true); return; }
   { const fm=text.match(FACE_RE); if(fm){ const n=fm[1].toLowerCase(), F=FACES[n].look; capShow(); setYou(text);
       setLook({face:n,body:F[0],pupL:F[1],pupR:F[1],whiteL:F[2],whiteR:F[2]}); poke('excited',900); return; } }
   if(LIVE_ON.test(text)){ setLive(true); capShow(); setYou(text); say("Okay, I'm watching. Say “stop watching” when you're done."); poke('looking',1400); sfx('ok'); return; }
@@ -2394,18 +2485,18 @@ async function send(text,opts={}){
   busy=true; toolMood=null; workWhat='thinking'; workT0=performance.now(); document.body.classList.add('busy');
   const kv=voiced(); let fresh=true;        // kv: the caption follows his voice instead of racing ahead of it
   const ep0=sayEpoch;
-  let buf='', spoken=0, all='', failed=false, stopped=false, ignored=false, tools=0; const t0=performance.now();
+  let got='', buf='', spoken=0, all='', failed=false, stopped=false, ignored=false, tools=0; const t0=performance.now();
   const flush=end=>{ const rest=buf.slice(spoken); if((buf.match(/```/g)||[]).length%2 && !end) return;
     const m2=end?[rest]:whole(rest.match(/^[\s\S]*[.!?:](?=\s)/)||(spoken===0?rest.match(/^[\s\S]{70,}?[,;—–](?=\s)/):null)); if(m2&&m2[0].trim()){ const raw=plain(m2[0]); const cut=sayEpoch!==ep0;      // you cut him off: the rest of this answer is written, never spoken
       if(kv){ if(cut) karaNow(raw,fresh); else enqueue(unface(raw),{cap:raw,fresh}); fresh=false; } else if(!cut) enqueue(unface(raw)); spoken+=m2[0].length; } };
   const handle=ev=>{ switch(ev.t){
-    case 'break': flush(true); if(buf.trim()) fresh=true; buf=''; spoken=0; break;
-    case 'delta': CP.answer(); toolMood=null; workWhat='answering'; buf+=ev.text; all+=ev.text; if(!kv) showHim(buf); flush(false); break;
+    case 'break': flush(true); if(buf.trim()) fresh=true; buf=got=''; spoken=0; break;
+    case 'delta': CP.answer(); toolMood=null; workWhat='answering'; got+=ev.text; buf=noEcho(got); all+=ev.text; if(!kv) showHim(buf); flush(false); break;
     case 'tool': tools++; toolMood=TOOL_MOOD[ev.name]||'thinking'; workWhat=toolLabel(ev.name,ev.detail); CP.tool(ev); break;
     case 'toolres': CP.result(ev); break;
     case 'denied': tick('✕ not allowed: '+ev.tools.join(', ')+' — change “How much can he do” in settings',true); poke('sad',2200); break;
     case 'note': tick(ev.text); break;
-    case 'result': if(ev.is_error) failed=true; if(!all.trim()&&ev.text){ buf=ev.text; if(!kv||ev.is_error) showHim(ev.text,true); } break;
+    case 'result': if(ev.is_error) failed=true; if(!all.trim()&&ev.text){ buf=noEcho(ev.text); if(!kv||ev.is_error) showHim(buf,true); } break;
     case 'error': failed=true; himSet(ev.text.split('\n').slice(-3).join(' '),true); break;
     case 'stopped': stopped=true; tick('stopped'); poke('scared',900); break;
     case 'ignored': ignored=true; break; } };   // a follow-up that wasn't meant for him
@@ -2417,7 +2508,7 @@ async function send(text,opts={}){
   busy=false; toolMood=null; wake(); capQuiet(); document.body.classList.remove('busy'); workChip(); CP.done();
   // (approval cards stay: a helper may still be asking after his reply; the server ends each one with approve_done)
   if(ignored){ setYou(''); himSet(''); cap.classList.add('off'); capOn=false; return; }   // you weren't talking to him: say and show nothing
-  const answerText=untag(buf||all).trim();
+  const answerText=untag(buf||noEcho(all)).trim();
   lastAnswer=answerText; moreEl.classList.toggle('on',answerText.length>220||/```/.test(answerText));
   sfx(failed?'error':stopped?'pop':'done');
   if(hiddenNow && performance.now()-t0>8000){
@@ -2920,7 +3011,7 @@ function renderSettings(){
   $('#modelChips').innerHTML=MODELS.map(([id,l])=>`<button data-m="${id}" class="${cur===id?'on':''}">${l}</button>`).join('');
   $('#voiceChips').innerHTML=(info.voices||[]).map(v=>`<button data-v="${v.id}" class="${info.voice===v.id?'on':''}">${v.label}${v.downloading?'<i>⇣</i>':''}</button>`).join('');
   const sw={rootSw:info.root,speakSw:!muted,wakeSw:info.wake_word,autoSw:info.autostart,listenShowSw:info.listen_on_show,hoverSw:info.hover,
-    clickSw:info.click_through,notifySw:info.notify_done,popupSw:info.popup_done,topSw:info.keep_on_top!==false,codeSw:info.code_panel!==false,bargeSw:info.barge_in,sfxSw:info.sfx,linkSw:curLook().link,rndSw:curLook().random,
+    clickSw:info.click_through,notifySw:info.notify_done,popupSw:info.popup_done,topSw:info.keep_on_top!==false,codeSw:info.code_panel!==false,bargeSw:info.barge_in,sfxSw:info.sfx,gpuSw:info.gpu,linkSw:curLook().link,rndSw:curLook().random,
     updSw:info.update_check!==false,fullSw:info.full_text,compactSw:info.auto_compact!==false,leanSw:info.lean!==false};
   { const c=$('#costIn'); if(c&&document.activeElement!==c){ c.value=info.max_cost_usd||0; costLbl(); } }
   renderUpdate(); renderPtt();
@@ -2929,6 +3020,7 @@ function renderSettings(){
   $('#pupChips').innerHTML=[['slit','▮ slits'],['circle','● circles'],['dot','• dots']].map(([id,l])=>`<button data-ps="${id}" class="${ps===id?'on':''}">${l}</button>`).join('');
   for(const bt of document.querySelectorAll('#faceChips button')) bt.classList.toggle('on',(info.code_face||'him')===bt.dataset.face);
   { const ve=$('#voiceEng'); if(ve) ve.textContent=({kokoro:'(Kokoro voices)',piper:'(piper voices — run ./install.sh for the nicer Kokoro voices)',espeak:'(robot voice only — run ./install.sh)'})[info.voice_engine]||''; }
+  $('#gpuRow').hidden=!info.gpu_here;
   $('#sttChips').innerHTML=STT.map(([id,l])=>`<button data-stt="${id}" class="${(info.whisper_model||'auto')===id?'on':''}">${l}</button>`).join('');
   const tr=info.trust==='root'?'trust':(info.trust||'ask');
   $('#trustOpts').innerHTML=TRUST.map(([id,ic,t,d])=>`<button class="opt${tr===id&&!info.root?' on':''}" data-trust="${id}"><span class="ic">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('');
@@ -2975,7 +3067,7 @@ addEventListener('keydown',e=>{ if(!pttCapture) return; e.preventDefault(); e.st
 // updates: what's installed, whether a newer release is out, and how this install updates itself
 function renderUpdate(){
   const u=info.update||{}, now=$('#updNow'), txt=$('#updTxt');
-  $('#verTxt').textContent=info.version&&info.version!=='0.0.0'?'v'+info.version:'';
+  $('#verTxt').textContent=(info.version&&info.version!=='0.0.0'?'v'+info.version:'')+(info.jay_version?' · Jay v'+info.jay_version:'');
   const can=u.can_install!==undefined?u.can_install:(u.how==='setup'||u.how==='git');
   now.hidden=!(u.newer&&can&&u.state!=='updating');
   txt.textContent=u.state==='updating'?(u.how==='package'?'Updating… your system may ask for your password.':'Updating… he’ll be back in a minute or two.')
@@ -3046,6 +3138,7 @@ setEl.addEventListener('change',e=>{
   if(id==='rootSw') setSetting(on?{root:true}:{root:false,trust:'ask'}).then(()=>{ tick(on?'root mode ON — he can run anything (I\'ll ask for your sudo password)':'root mode off',on); poke(on?'scared':'happy',900); });
   if(id==='speakSw' && on===muted) toggleMute();
   if(id==='autoSw') setSetting({autostart:on}).then(()=>tick(on?'I’ll start when you log in':'won’t start at login'));
+  if(id==='gpuSw') gpuAsk(on);
   if(id==='listenShowSw') setSetting({listen_on_show:on});
   if(id==='wakeSw') setSetting({wake_word:on}).then(()=>tick(on?'say “hey Void” any time':'wake word off'));
   if(id==='bargeSw') setSetting({barge_in:on});
@@ -3100,11 +3193,13 @@ async function slash(cmd){
     const k=c==='body'?{body:v}:c.startsWith('white')?{whiteL:v,whiteR:v}:{pupL:v,pupR:v};
     return setLook({...k,random:false}).then(popPupils); }
   if(c==='hacker'){ const a=(arg||'').toLowerCase(); return hackerMode(a==='on'?true:a==='off'?false:undefined); }
+  if(c==='gpu'){ const a=(arg||'').toLowerCase(); return gpuAsk(a==='on'?true:a==='off'?false:undefined); }
+  if(c==='xmas'||c==='christmas'){ const a=(arg||'').toLowerCase(); return xmasMode(a==='on'?true:a==='off'?false:undefined); }
   if(c==='skin'){ const k=(arg||'').toLowerCase().replace(/ ears?$/,'').replace(' hat','');
     if(!SKIN_LABELS[k]) return tick('/skin <'+Object.keys(SKIN_LABELS).join('|')+'>',true); return setLook({skin:k}); }
   if(c==='pupils'){ if(!PUP_STYLES.includes(arg)) return tick('/pupils <slit|circle|dot>',true); await setSetting({pupil_style:arg}); popPupils(); return; }
   if(c==='status'){ await refresh(); tick(`${info.cwd_display} · ${info.trust} · ${info.model} · voice ${info.tts||'none'}`); return; }
-  tick('/hacker · /new · /tidy · /context · /cd · /history · /memory · /remember · /look · /clip · /hover · /model · /voice · /eyes · /mute · /stop');
+  tick('/gpu · /xmas · /hacker · /new · /tidy · /context · /cd · /history · /memory · /remember · /look · /clip · /hover · /model · /voice · /eyes · /mute · /stop');
 }
 
 /* ================= wiring ================= */

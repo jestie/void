@@ -62,7 +62,15 @@ moves with her voice. She keeps Void's glowing, squishy orb, and adds her own fe
 
 - 🎨 **Feelings show in her colour.** Shy goes pink, angry goes red, cool goes icy blue, then she fades back to blue.
 - 🗣️ **Her voice follows her mood.** Calm, warm, cute, annoyed and angry voices, picked sentence by sentence.
-- 👗 **Four faces.** Doll (default), soft, almond, or Void's own: "switch to the almond face".
+- 👗 **Six looks.** Doll (default), soft, almond or Void's own: "switch to the almond face". Plus two costumes:
+  "hacker mode" and "Christmas mode" (add "off" to take them off).
+- ⚡ **Faster ears, if you like.** Got an NVIDIA card? Say "use the GPU" and her hearing moves there (off by default).
+
+<p align="center"><img src="docs/jay/faces.png" width="820" alt="Jay's six looks: doll, soft, almond, Void, hacker mode in a green hoodie with code rain, and Christmas mode with a santa hat, scarf and snow"></p>
+<p align="center"><img src="docs/jay/christmas.png" width="820" alt="Jay in Christmas mode: idle, in love, asleep, cool with sunglasses, shy and winking"></p>
+<p align="center"><sub>Christmas mode works with all her moods.</sub></p>
+
+**Jay 1.3.0**, built on Void 1.7.0. [See what's new](CHANGELOG-JAY.md).
 
 ### Install Jay
 
@@ -70,8 +78,7 @@ The usual Void downloads below (`VoidSetup.exe`, the one-line Linux install) giv
 from this repo:
 
 1. Install [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and run `claude` once to sign in.
-2. If you were given access to this private repo, sign in to GitHub on your computer first: `gh auth login`.
-3. Get her and install:
+2. Get her and install:
 
    ```bash
    git clone https://github.com/jestie/void.git

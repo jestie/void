@@ -57,6 +57,10 @@ try:                                            # written by the release build (
     VERSION = (APP_DIR / "VERSION").read_text(encoding="utf-8").strip() or "0.0.0"
 except OSError:
     VERSION = "0.0.0"
+try:                                         # Jay's own version (CHANGELOG-JAY.md); VERSION stays Void's, for updates
+    JAY_VERSION = (APP_DIR / "JAY_VERSION").read_text(encoding="utf-8").strip()
+except OSError:
+    JAY_VERSION = ""
 if WIN:
     DATA_DIR, CONF_PATH = winsys.data_dir(), winsys.config_dir() / "config.json"
 else:
@@ -105,8 +109,20 @@ VOICE_PROMPT = (
 FACE_TAG_RE = re.compile(r"\[(?:neutral|happy|proud|excited|laugh|warm|curious|unsure|thinking|surprised|sorry|serious|annoyed|angry|shy|love|cool|disgust)\]\s*", re.I)
 
 
+# a "> 🔊 short version" line some people's Claude ends its replies with, for a voice hook that reads only that line. Void
+# says the whole reply, so it would be said twice: dropped, unless it's all there is (noEcho in the page does the same)
+ECHO_LINE_RE = re.compile(r"(?:^|\n)[ \t]*>?[ \t]*🔊[^\n]*")
+
+
+def no_echo(t):
+    m = ECHO_LINE_RE.search(t)
+    if not m:
+        return t
+    return ECHO_LINE_RE.sub("", t) if t[:m.start()].strip() else re.sub(r"(?m)^[ \t]*>?[ \t]*🔊[ \t]*", "", t)
+
+
 def untag(t):
-    return langmark.unmark(FACE_TAG_RE.sub("", t or ""))
+    return langmark.unmark(FACE_TAG_RE.sub("", no_echo(t or "")))
 
 
 LAST_TONE = ["neutral"]
@@ -155,6 +171,8 @@ DEFAULTS = {
     "stt_hint": "Hey Void, Claude, Claude Code, Void, git, commit, README, Python, JavaScript, npm, pacman, sudo, Arch Linux, "
                 "Hyprland, folder, directory, file, terminal, config, server, function, bug, refactor.",
     "whisper_device": "auto",
+    # advanced, off until asked for ("use the GPU", or Settings): speech recognition on an NVIDIA card. See class Gpu
+    "gpu": False,
     # keep the mic at a level he hears well: turn the Windows mic level up when your voice comes in quiet, down when it
     # clips, and boost it himself past 100%
     "mic_auto": True,
@@ -260,8 +278,8 @@ CFG = load_config()
 # faces he/she can have: name → (body, pupil, eye white). Jay's default is the doll.
 FACE_LOOKS = {"doll": ("#121a38", "#5d9cff", "#ffffff"), "void": ("#0b0b0b", "#3d9b74", "#f3dccf"),
               "soft": ("#24142c", "#a46ad6", "#fdebf1"), "almond": ("#181822", "#d7896b", "#f6ece6"),
-              "hacker": ("#03110a", "#00ff6a", "#062414")}
-SKINS = ["none", "cat", "bunny", "bear", "antenna", "devil", "halo", "crown", "sprout", "party", "headphones", "bow", "hood"]
+              "hacker": ("#03110a", "#00ff6a", "#062414"), "xmas": ("#13244a", "#5aa9ff", "#ffffff")}
+SKINS = ["none", "cat", "bunny", "bear", "antenna", "devil", "halo", "crown", "sprout", "party", "headphones", "bow", "hood", "santa"]
 HEX = re.compile(r"#[0-9a-f]{6}")
 
 
@@ -1017,8 +1035,16 @@ def _preload_cuda_libs():
     return loaded
 
 
+def _gpu_here():
+    """An NVIDIA card with a working driver. (Under WSL the driver is Windows' own, seen through /dev/dxg.)"""
+    if OSYS:
+        return OSYS.gpu_ok()
+    return os.path.exists("/proc/driver/nvidia/version") or (
+        WSL and os.path.exists("/dev/dxg") and os.path.exists("/usr/lib/wsl/lib/libcuda.so.1"))
+
+
 def _gpu_ok():
-    if CFG["whisper_device"] == "cpu" or not (OSYS.gpu_ok() if OSYS else os.path.exists("/proc/driver/nvidia/version")):
+    if CFG["whisper_device"] == "cpu" or not (CFG.get("gpu") or CFG["whisper_device"] == "cuda") or not _gpu_here():
         return False
     try:
         import ctranslate2
@@ -1418,6 +1444,105 @@ def reset_whisper():
     with _whisper_lock:
         _whisper, _whisper_err = None, None
     threading.Thread(target=lambda: _try(whisper), daemon=True).start()
+
+
+class Gpu:
+    """"Use the GPU": moves speech recognition to the graphics card, only when asked. The first time it fetches NVIDIA's
+    libraries (~1 GB) and the better speech model; he keeps listening on the CPU meanwhile. It's tried in a process of
+    its own first: a missing or broken CUDA library doesn't raise, it kills the process, and that mustn't be him."""
+    busy = False
+    lock = threading.Lock()
+    PKGS = ["nvidia-cublas-cu12", "nvidia-cudnn-cu12==9.*"]
+
+    @staticmethod
+    def have_libs():
+        import importlib.util
+        try:
+            return all(importlib.util.find_spec(m) is not None for m in ("nvidia.cublas", "nvidia.cudnn"))
+        except (ImportError, ValueError):
+            return False
+
+    @staticmethod
+    def model():
+        n = CFG["whisper_model"]
+        return "small.en" if n in ("", "auto") else n
+
+    @staticmethod
+    def where():
+        w = _whisper
+        return f"My hearing runs on the {'graphics card' if w._void_dev == 'cuda' else 'processor'} right now." if w else \
+            "My hearing isn't loaded yet."
+
+    @classmethod
+    def set(cls, on):
+        """→ what he says straight away. The rest follows as a "gpu" event once it's done."""
+        with cls.lock:
+            if cls.busy:
+                return "I'm still setting up the graphics card. I'll tell you when it's ready."
+            if not on:
+                save_config(gpu=False)
+                reset_whisper()
+                return "Okay, I'm back on the processor."
+            if CFG["whisper_device"] == "cpu":
+                return "My settings file says to stay on the processor, so I will."
+            if not _gpu_here():
+                return "I can't find an NVIDIA graphics card I can use here."
+            if CFG.get("gpu") and _whisper is not None and _whisper._void_dev == "cuda":
+                return "I'm already using the graphics card."
+            cls.busy = True
+        libs = cls.have_libs()
+        threading.Thread(target=cls._work, daemon=True).start()
+        return "Okay, moving my hearing to the graphics card." if libs else \
+            "Okay. I need to download about a gigabyte first. I'll keep listening, and tell you when it's ready."
+
+    @classmethod
+    def _work(cls):
+        ok, why = False, ""
+        try:
+            if not cls.have_libs():
+                cls._install()
+            from faster_whisper import download_model
+            download_model(cls.model())                       # before the switch: loading holds the lock his ears need
+            r = subprocess.run([sys.executable, os.path.abspath(__file__), "--gpu-test"], capture_output=True, text=True, timeout=180)
+            if r.returncode:
+                raise RuntimeError((r.stderr or "").strip()[-400:] or f"the test run ended with {r.returncode}")
+            save_config(gpu=True)
+            reset_whisper()
+            ok = whisper()._void_dev == "cuda"
+        except Exception as e:  # noqa: BLE001
+            why = str(e)
+        if not ok:
+            print(f"[void] couldn't use the GPU: {why or 'it fell back to the CPU'}", file=sys.stderr)
+            if CFG.get("gpu"):
+                save_config(gpu=False)
+                reset_whisper()
+        cls.busy = False
+        BUS.pub(t="gpu", ok=ok, text="Done. My hearing is on the graphics card now." if ok else
+                "Sorry, I couldn't get the graphics card working, so I'm staying on the processor. The details are in my log.")
+
+    @classmethod
+    def _install(cls):
+        uv = shutil.which("uv") or next((p for p in (os.path.expanduser("~/.local/bin/uv"), os.path.expanduser("~/.cargo/bin/uv"))
+                                         if os.path.exists(p)), None)
+        cmd = [uv, "pip", "install", "--python", sys.executable] if uv else [sys.executable, "-m", "pip", "install"]
+        r = subprocess.run(cmd + cls.PKGS, capture_output=True, text=True, timeout=3600)
+        if r.returncode:
+            raise RuntimeError("couldn't install the NVIDIA libraries: " + (r.stderr or r.stdout).strip()[-400:])
+        import importlib
+        importlib.invalidate_caches()
+
+    @staticmethod
+    def test():
+        """`server.py --gpu-test`: load the model on the card and run it once. Exit code 0 = it works."""
+        import numpy as np
+        CFG["gpu"] = True
+        if not _gpu_ok():
+            print("no usable NVIDIA card", file=sys.stderr)
+            return 1
+        _preload_cuda_libs()
+        segs, _ = _load("cuda").transcribe(np.random.default_rng(0).normal(0, .01, 16000).astype(np.float32), beam_size=1)
+        list(segs)                                            # lazy: this is what really runs it
+        return 0
 
 
 def list_mics():
@@ -1843,7 +1968,7 @@ def say_path(p):
 
 
 def speakable(t: str) -> str:
-    t = FACE_TAG_RE.sub("", t or "")                 # (the {fr:…} marks stay, for synth())
+    t = FACE_TAG_RE.sub("", (t or "").replace("🔊", ""))   # (the {fr:…} marks stay, for synth())
     t = re.sub(r"(?im)^\s*[*_#]*\s*(?:sources?|citations?|references?)\s*[*_]*\s*:.*\Z", "", t, flags=re.S)  # a trailing source list
     t = re.sub(r"```.*?```", " I put some code on screen. ", t, flags=re.S)
     t = re.sub(r"`([^`]*)`", lambda m: m.group(1).replace("{", " ").replace("}", " "), t)   # code is never a {fr:…}
@@ -1878,8 +2003,8 @@ VOICES = {
         "neutral": ("af_bella", 1.0, 1.0), "serious": ("af_bella", 1.0, 1.0), "thinking": ("af_bella", 1.0, 1.0),
         "curious": ("af_bella", 1.0, 1.0), "unsure": ("af_bella", 1.0, 1.0), "cool": ("af_bella", 0.97, 0.97),
         "warm": ("af_heart", 1.0, 1.0), "sorry": ("af_heart", 1.0, 0.96), "shy": ("af_heart", 1.04, 0.95),
-        "happy": ("af_bella", 1.12, 1.0), "proud": ("af_bella", 1.12, 1.0), "excited": ("af_bella", 1.12, 1.06),
-        "laugh": ("af_bella", 1.12, 1.04), "surprised": ("af_bella", 1.12, 1.0), "love": ("af_bella", 1.12, 0.97),
+        "happy": ("af_bella", 1.0, 1.0), "proud": ("af_bella", 1.0, 1.0), "excited": ("af_bella", 1.0, 1.06),
+        "laugh": ("af_bella", 1.0, 1.04), "surprised": ("af_bella", 1.0, 1.0), "love": ("af_bella", 1.0, 0.97),
         "annoyed": ("af_sarah", 0.95, 0.92), "angry": ("af_sarah", 0.92, 1.12), "disgust": ("af_sarah", 0.95, 0.94)}},
 }
 
@@ -2067,6 +2192,34 @@ def _syllables(w):
     return max(1 if letters else 0, v) + digits * 1.1 + (0.4 if len(letters) > 7 else 0) + (0.3 if not letters and not digits else 0)
 
 
+VOICE_RMS, VOICE_MAX_GAIN = 0.17, 4.0          # how loud he speaks (average of the voiced parts, 0–1), and the most he's turned up
+
+
+def louder(a, sr):
+    """The synthesizers talk quietly (Kokoro peaks at about a third of full scale), which is lost in a screen recording.
+    Bring the voiced parts (`a`: int16 samples) up to one level; the peaks are rounded off smoothly, never clipped."""
+    try:
+        import numpy as np
+    except ImportError:
+        return a
+    x = np.frombuffer(a.tobytes(), dtype=np.int16).astype(np.float32) / 32768
+    hop = max(1, sr // 100)
+    n = len(x) // hop
+    if not n:
+        return a
+    e = np.sqrt((x[:n * hop].reshape(n, hop) ** 2).mean(axis=1))
+    voiced = e[e > max(e.max() * 0.1, 0.003)]
+    if not len(voiced):
+        return a
+    g = min(VOICE_MAX_GAIN, VOICE_RMS / float(np.sqrt((voiced ** 2).mean())))
+    if g <= 1.05:
+        return a
+    y = x * g
+    m, k = np.abs(y), 0.6                                         # straight up to 0.6, then bending toward 0.97
+    y = np.where(m > k, np.sign(y) * (k + (0.97 - k) * np.tanh((m - k) / (0.97 - k))), y)
+    return array.array("h", (y * 32767).astype(np.int16).tobytes())
+
+
 def tidy_and_time(wav, text):
     w2, times, _env = tidy_full(wav, text)[:3]
     return w2, times
@@ -2108,7 +2261,7 @@ def tidy_full(wav, text):
         f0 = on.index(True)
         f1 = len(on) - on[::-1].index(True)
         k0, k1 = max(0, f0 - 3), min(len(on), f1 + 5)             # keep 30 ms before, 50 ms after
-        out = a[k0 * hop:k1 * hop]
+        out = louder(a[k0 * hop:k1 * hop], sr)
         if sys.byteorder == "big":
             out.byteswap()
         buf = io.BytesIO()
@@ -2185,12 +2338,39 @@ def make_player(rate):
     """Something that takes raw 16-bit mono on .stdin: paplay/aplay on Linux, sounddevice on Windows and macOS."""
     if OSYS:
         return OSYS.Player(rate)
+    cmd = win_player_cmd(rate)
+    if cmd:
+        try:
+            _WINP["last"] = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                                             stderr=subprocess.DEVNULL, cwd="/mnt/c")
+            Speaker.LAT = 0.35                                # (measured: Windows takes a little longer to start a sound)
+            return _WINP["last"]
+        except OSError as e:
+            _WINP["bad"] = True
+            print(f"[void] Windows player: {e}; using the Linux one", file=sys.stderr)
+    Speaker.LAT = 0.12
     return subprocess.Popen(audio_player_cmd(rate), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL)
 
 
+_WINP = {"last": None, "bad": False}
+
+
+def win_player_cmd(rate):
+    """On WSL: play through Windows itself (wsl.player_cmd), unless voice_out is "linux" or that player failed by itself
+    (we only ever kill it, which gives a negative code)."""
+    if not WSL or _WINP["bad"] or CFG.get("voice_out") == "linux":
+        return None
+    last = _WINP["last"]
+    if last is not None and (last.poll() or 0) > 0:
+        _WINP["bad"] = True
+        print(f"[void] Windows player ended with {last.returncode}; using the Linux one", file=sys.stderr)
+        return None
+    return wsl.player_cmd(rate)
+
+
 class Speaker:
-    """Plays his voice straight to PipeWire/Pulse, not through the window (the window's drawing can starve audio).
+    """Plays his voice straight to PipeWire/Pulse (on WSL: to Windows, see wsl.player_cmd), not through the window (the window's drawing can starve audio).
 
     Two workers, so nothing ever waits on anything else:
       * the maker turns upcoming sentences into audio ahead of time (up to 3 ready), in order;
@@ -2388,7 +2568,7 @@ class Speaker:
             start = cls.t0 + cls.written / cls.prate
             dur = len(pcm) / 2 / prate
             if g == cls.gen:                                     # (not if he was cut off meanwhile)
-                Wake.talking_until(start + dur + 0.45)
+                Wake.talking_until(start + dur + cls.LAT + 0.33)
             cls.stats["sentences"] = cls.stats.get("sentences", 0) + 1
             cls.stats["audio_s"] = round(cls.stats.get("audio_s", 0) + dur, 2)
             BUS.pub(t="spk", id=sid, at=round((start - now + cls.LAT) * 1000), dur=round(dur, 3), words=words,
@@ -3180,6 +3360,7 @@ def diagnostics():
 
     def add(k, v):
         L.append(f"{k:<18} {v}")
+    add("jay", JAY_VERSION or "?")
     add("void", f"{VERSION} ({Updates.how()} install; latest seen: {Updates.info.get('latest') or '?'})")
     add("system", platform.platform())
     if not WIN:
@@ -3232,7 +3413,7 @@ def diagnostics():
 
 def state_info():
     return {
-        "version": VERSION, "trick_hello": str(CFG.get("trick_hello") or "Hello everyone!")[:120], "update": Updates.status(), "update_check": bool(CFG.get("update_check", True)),
+        "version": VERSION, "jay_version": JAY_VERSION, "trick_hello": str(CFG.get("trick_hello") or "Hello everyone!")[:120], "update": Updates.status(), "update_check": bool(CFG.get("update_check", True)),
         "platform": "windows" if WIN else "macos" if MAC else "linux", "ptt_hotkey": CFG.get("ptt_hotkey", "") or "",
         "presence": "bar" if CFG.get("presence") == "bar" else "orb",
         "bar_edge": CFG.get("bar_edge") if CFG.get("bar_edge") in ("top", "bottom", "left", "right") else "top",
@@ -3249,6 +3430,7 @@ def state_info():
         "projects": quick.projects(),
         "quick_actions": CFG.get("quick_actions") or [], "memory_count": len(mem_load()),
         "mic_device": CFG.get("mic_device") or "", "whisper_model": CFG.get("whisper_model") or "auto",
+        "gpu": bool(CFG.get("gpu")) or Gpu.busy, "gpu_here": _gpu_here(),
         "can_shoot": bool(OSYS) or any(shutil.which(t) for t in ("grim", "spectacle", "gnome-screenshot", "maim", "scrot", "import")),
         "eye_color": CFG.get("eye_color") or "#3d9b74", "eye_white": CFG.get("eye_white") or "#f3dccf",
         "pupil_style": CFG.get("pupil_style") or "slit",
@@ -3663,6 +3845,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(state_info())
             if p == "/api/events":
                 return self.events()
+            if p == "/api/gpu":                      # {"on": true|false}, or nothing: just say where it runs
+                on = json.loads(self._body() or b"{}").get("on")
+                return self._json({"say": Gpu.where() if on is None else Gpu.set(bool(on)), "state": state_info()})
             if p == "/api/quick":
                 said = json.loads(self._body() or b"{}").get("text", "")
                 mem = recall.answer(said)                # answered from his quick memory: no Claude call, no usage
@@ -3921,7 +4106,10 @@ def main():
     ap.add_argument("--stress-voice", action="store_true", help="test the voice for stutters under heavy load")
     ap.add_argument("--silent", action="store_true", help="with --stress-voice: don't actually play the sound")
     ap.add_argument("--see", choices=("window", "screen"), help="`void see`: ask the running Void for a picture, print its path")
+    ap.add_argument("--gpu-test", action="store_true", help="try speech recognition on the graphics card once and exit")
     args = ap.parse_args()
+    if args.gpu_test:
+        sys.exit(Gpu.test())
     if args.see:                                 # view-only: no clicking or typing, ever
         try:
             rt = json.loads((DATA_DIR / "runtime.json").read_text())
